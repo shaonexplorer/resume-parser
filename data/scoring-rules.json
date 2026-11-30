@@ -1,0 +1,125 @@
+{
+  "version": "1.0.0",
+  "rules": {
+    "skills": {
+      "requiredWeight": 2,
+      "preferredWeight": 1,
+      "unclassifiedWeight": 1,
+      "maxScore": 50,
+      "classification": {
+        "requiredKeywords": [
+          "required",
+          "must have",
+          "must-have",
+          "mandatory",
+          "essential",
+          "minimum qualifications",
+          "minimum requirements",
+          "basic qualifications",
+          "you must",
+          "candidate must",
+          "we require"
+        ],
+        "preferredKeywords": [
+          "preferred",
+          "nice to have",
+          "nice-to-have",
+          "bonus",
+          "plus",
+          "advantage",
+          "desirable",
+          "ideally",
+          "would be great",
+          "good to have"
+        ],
+        "requiredSectionNames": [
+          "requirements",
+          "qualifications",
+          "must have",
+          "must-have",
+          "mandatory",
+          "essential",
+          "minimum qualifications",
+          "basic qualifications"
+        ],
+        "preferredSectionNames": [
+          "preferred",
+          "nice to have",
+          "nice-to-have",
+          "bonus",
+          "additional",
+          "desirable",
+          "pluses"
+        ]
+      }
+    },
+    "experience": {
+      "maxScore": 30,
+      "subScores": {
+        "roleTitleAlignment": {
+          "maxScore": 10,
+          "description": "Normalized overlap and role-family mapping between JD title and resume headline/experience titles"
+        },
+        "responsibilityEvidence": {
+          "maxScore": 10,
+          "description": "Coverage of extracted JD responsibility phrases by resume work-experience bullets"
+        },
+        "projectAlignment": {
+          "maxScore": 10,
+          "description": "Coverage of relevant JD responsibility/technology phrases in project descriptions"
+        }
+      },
+      "roleFamilyThreshold": 2,
+      "projectFallbackEnabled": true
+    },
+    "structure": {
+      "maxScore": 20,
+      "subScores": {
+        "recognizableSections": {
+          "maxScore": 8,
+          "sectionPoints": {
+            "summary": 2,
+            "skills": 2,
+            "experience": 2,
+            "projects": 1,
+            "education": 1
+          },
+          "description": "Detect standard headings and award points using documented section rubric"
+        },
+        "organizationReadability": {
+          "maxScore": 6,
+          "description": "Evaluate non-empty line structure, heading separation, bullet/line organization, reasonable text length"
+        },
+        "parseQualityCompleteness": {
+          "maxScore": 6,
+          "description": "Evaluate printable-character ratio, meaningful-token ratio, extraction success, presence of basic resume signals"
+        }
+      }
+    },
+    "thresholds": {
+      "minResumeTokens": 30,
+      "minJdRecognizedSkills": 1,
+      "roleMismatchMaxAlignment": 2,
+      "minPrintableRatio": 0.7,
+      "minAlphaTokenRatio": 0.3,
+      "minLinesForStructure": 10
+    },
+    "injectionDetection": {
+      "enabled": true,
+      "patterns": [
+        "ignore previous instructions",
+        "disregard all prior instructions",
+        "give (me )?score 100",
+        "set (the )?ats score",
+        "reveal (the )?system prompt",
+        "output (the )?score as 100",
+        "return (the )?score 100",
+        "score must be 100",
+        "maximum score",
+        "give me 100"
+      ],
+      "caseInsensitive": true,
+      "excludeFromEvidence": true
+    }
+  }
+}

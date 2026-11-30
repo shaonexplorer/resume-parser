@@ -1,0 +1,109 @@
+{
+  "name": "Jane Doe",
+  "label": "Junior Full Stack Developer",
+  "email": "jane.doe@email.com",
+  "phone": "(555) 123-4567",
+  "url": "https://github.com/janedoe",
+  "summary": "Motivated junior full stack developer with a strong foundation in JavaScript, TypeScript, and modern web technologies. Completed a 6-month intensive bootcamp and built multiple full-stack applications.",
+  "skills": [
+    {
+      "name": "TypeScript",
+      "level": "Advanced",
+      "keywords": ["ts", "type script"]
+    },
+    {
+      "name": "JavaScript",
+      "level": "Advanced",
+      "keywords": ["js", "ecmascript", "es6"]
+    },
+    {
+      "name": "React",
+      "level": "Advanced",
+      "keywords": ["reactjs", "react.js"]
+    },
+    {
+      "name": "Node.js",
+      "level": "Intermediate",
+      "keywords": ["node", "nodejs", "express"]
+    },
+    {
+      "name": "PostgreSQL",
+      "level": "Intermediate",
+      "keywords": ["postgres", "sql", "prisma"]
+    },
+    {
+      "name": "Docker",
+      "level": "Beginner",
+      "keywords": ["containerization"]
+    }
+  ],
+  "experience": [
+    {
+      "name": "TechStart Inc.",
+      "position": "Junior Developer Intern",
+      "startDate": "2024-01",
+      "endDate": "present",
+      "summary": "Developed and maintained React components for customer-facing dashboard",
+      "highlights": [
+        "Built RESTful APIs with Node.js/Express.js and PostgreSQL",
+        "Implemented authentication with JWT",
+        "Wrote unit and integration tests with Jest and Cypress",
+        "Containerized applications using Docker"
+      ]
+    },
+    {
+      "name": "Self-Employed",
+      "position": "Freelance Web Developer",
+      "startDate": "2023-09",
+      "endDate": "2023-12",
+      "summary": "Built responsive websites for local businesses",
+      "highlights": [
+        "Implemented SEO best practices and accessibility standards",
+        "Integrated payment processing with Stripe API"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "name": "TaskFlow - Project Management App",
+      "description": "Full-stack project management application with real-time updates",
+      "keywords": ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Tailwind CSS", "NextAuth.js"],
+      "url": "https://github.com/janedoe/taskflow"
+    },
+    {
+      "name": "DevPortfolio - Developer Portfolio Template",
+      "description": "Open-source portfolio template for developers",
+      "keywords": ["React", "TypeScript", "Vite", "Tailwind CSS"],
+      "url": "https://github.com/janedoe/devportfolio"
+    }
+  ],
+  "education": [
+    {
+      "institution": "CodeAcademy",
+      "area": "Full Stack Web Development",
+      "studyType": "Bootcamp",
+      "startDate": "2023-01",
+      "endDate": "2023-06",
+      "score": "Distinction"
+    },
+    {
+      "institution": "State University",
+      "area": "Computer Science",
+      "studyType": "Bachelor of Science",
+      "startDate": "2017",
+      "endDate": "2021"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "AWS Cloud Practitioner",
+      "date": "2024-03",
+      "issuer": "Amazon Web Services"
+    },
+    {
+      "name": "Meta Front-End Developer Professional Certificate",
+      "date": "2023-12",
+      "issuer": "Meta"
+    }
+  ]
+}

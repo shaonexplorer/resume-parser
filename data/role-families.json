@@ -1,0 +1,152 @@
+{
+  "version": "1.0.0",
+  "roleFamilies": {
+    "frontend": {
+      "canonical": "Frontend Developer",
+      "aliases": [
+        "frontend developer",
+        "front-end developer",
+        "frontend engineer",
+        "front-end engineer",
+        "ui developer",
+        "ui engineer",
+        "web developer",
+        "web frontend",
+        "client-side developer",
+        "react developer",
+        "vue developer",
+        "angular developer",
+        "javascript developer",
+        "typescript developer"
+      ],
+      "relatedSkills": [
+        "React", "Vue.js", "Angular", "TypeScript", "JavaScript", "HTML", "CSS",
+        "Tailwind CSS", "Next.js", "Webpack", "Vite", "State Management",
+        "Responsive Design", "Accessibility", "Storybook", "Figma"
+      ]
+    },
+    "backend": {
+      "canonical": "Backend Developer",
+      "aliases": [
+        "backend developer",
+        "back-end developer",
+        "backend engineer",
+        "back-end engineer",
+        "server-side developer",
+        "api developer",
+        "api engineer",
+        "node.js developer",
+        "python developer",
+        "java developer",
+        "go developer",
+        "rust developer",
+        "c# developer",
+        ".net developer"
+      ],
+      "relatedSkills": [
+        "Node.js", "Python", "Java", "Go", "Rust", "C#", ".NET",
+        "Express.js", "NestJS", "FastAPI", "Django", "Spring Boot",
+        "PostgreSQL", "MySQL", "MongoDB", "Redis", "SQL", "NoSQL",
+        "Docker", "Kubernetes", "AWS", "GCP", "Azure", "Microservices",
+        "REST API", "GraphQL", "gRPC", "Message Queues", "Observability"
+      ]
+    },
+    "fullstack": {
+      "canonical": "Full Stack Developer",
+      "aliases": [
+        "fullstack developer",
+        "full-stack developer",
+        "fullstack engineer",
+        "full-stack engineer",
+        "software engineer",
+        "software developer",
+        "web developer",
+        "application developer"
+      ],
+      "relatedSkills": [
+        "React", "Vue.js", "Angular", "TypeScript", "JavaScript", "Node.js",
+        "Express.js", "NestJS", "Next.js", "PostgreSQL", "MongoDB",
+        "Docker", "AWS", "Git", "CI/CD", "Testing", "REST API", "GraphQL"
+      ]
+    },
+    "devops": {
+      "canonical": "DevOps Engineer",
+      "aliases": [
+        "devops engineer",
+        "devops developer",
+        "site reliability engineer",
+        "sre",
+        "platform engineer",
+        "infrastructure engineer",
+        "cloud engineer"
+      ],
+      "relatedSkills": [
+        "Docker", "Kubernetes", "AWS", "GCP", "Azure", "Terraform", "Ansible",
+        "CI/CD", "Linux", "Observability", "Prometheus", "Grafana",
+        "Message Queues", "Microservices", "Security", "Networking"
+      ]
+    },
+    "data": {
+      "canonical": "Data Engineer",
+      "aliases": [
+        "data engineer",
+        "data scientist",
+        "machine learning engineer",
+        "ml engineer",
+        "ai engineer",
+        "analytics engineer"
+      ],
+      "relatedSkills": [
+        "Python", "SQL", "NoSQL", "Machine Learning", "PyTorch", "TensorFlow",
+        "Data Structures", "Algorithms", "PostgreSQL", "MongoDB", "Redis",
+        "Docker", "Kubernetes", "AWS", "GCP", "Airflow", "Spark", "Kafka"
+      ]
+    },
+    "mobile": {
+      "canonical": "Mobile Developer",
+      "aliases": [
+        "mobile developer",
+        "ios developer",
+        "android developer",
+        "react native developer",
+        "flutter developer",
+        "mobile engineer"
+      ],
+      "relatedSkills": [
+        "React Native", "Flutter", "Swift", "Kotlin", "iOS", "Android",
+        "TypeScript", "JavaScript", "Dart", "Mobile Testing", "CI/CD"
+      ]
+    },
+    "qa": {
+      "canonical": "QA Engineer",
+      "aliases": [
+        "qa engineer",
+        "test engineer",
+        "quality assurance engineer",
+        "sdet",
+        "software development engineer in test",
+        "automation engineer"
+      ],
+      "relatedSkills": [
+        "Testing", "Jest", "Vitest", "Cypress", "Playwright", "Selenium",
+        "TDD", "CI/CD", "TypeScript", "JavaScript", "Python", "Java",
+        "API Testing", "Performance Testing"
+      ]
+    },
+    "security": {
+      "canonical": "Security Engineer",
+      "aliases": [
+        "security engineer",
+        "application security engineer",
+        "infosec engineer",
+        "penetration tester",
+        "security analyst"
+      ],
+      "relatedSkills": [
+        "Security", "OWASP", "Penetration Testing", "Vulnerability Assessment",
+        "Cryptography", "Network Security", "Application Security",
+        "Compliance", "Audit", "Incident Response"
+      ]
+    }
+  }
+}
