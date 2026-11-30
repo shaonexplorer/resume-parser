@@ -88,7 +88,7 @@ export const ResultSchema = z.object({
   missing_skills: z.array(z.string()),
   actionable_suggestions: z.array(SuggestionSchema).max(6),
   warnings: z.array(z.string()),
-  status: z.enum(['ok', 'rejected_input', 'role_mismatch', 'integrity_flag']),
+  status: z.enum(['ok', 'rejected_input', 'role_mismatch', 'integrity_flag', 'extraction_failed']),
 });
 
 export type Result = z.infer<typeof ResultSchema>;

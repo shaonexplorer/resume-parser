@@ -57,6 +57,16 @@ export async function scoreResume(input: PipelineInput): Promise<PipelineResult>
     extractResumeSafe(pf.clean),
   ]);
 
+  // 3b. Detect extraction failure (timeout, model error, etc.)
+  // If both role_family is 'other' AND no skills extracted, extraction likely failed
+  const extractionFailed =
+    resData.role_family === 'other' && resData.skills.length === 0;
+  if (extractionFailed) {
+    return emptyResult('extraction_failed', [
+      'LLM extraction failed - timeout or model error. Please retry or check model configuration.',
+    ]);
+  }
+
   // 4. Evidence verification (kills hallucination)
   const verified = verifyResumeSkills(pf.clean, resData);
 
@@ -86,7 +96,7 @@ export async function scoreResume(input: PipelineInput): Promise<PipelineResult>
  * Create empty result for non-scoreable inputs.
  */
 function emptyResult(
-  status: 'rejected_input' | 'role_mismatch' | 'integrity_flag',
+  status: 'rejected_input' | 'role_mismatch' | 'integrity_flag' | 'extraction_failed',
   warnings: string[]
 ): PipelineResult {
   return {

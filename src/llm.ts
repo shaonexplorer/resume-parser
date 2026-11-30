@@ -31,7 +31,7 @@ function getTimeoutMs(): number {
 export const llm = new ChatOpenAI({
   model: process.env["OPENROUTER_MODEL"] ?? "openai/gpt-4o-mini",
   temperature: 0,
-  maxRetries: 2,
+  maxRetries: 1,
   timeout: getTimeoutMs(), // Prevent hanging on model calls
   apiKey: process.env["OPENROUTER_API_KEY"],
   configuration: {
@@ -58,7 +58,7 @@ export function createLLM(options?: {
     model:
       options?.model ?? process.env["OPENROUTER_MODEL"] ?? "openai/gpt-4o-mini",
     temperature: options?.temperature ?? 0,
-    maxRetries: 2,
+    maxRetries: 1,
     timeout: options?.timeout ?? getTimeoutMs(),
     apiKey: options?.apiKey ?? process.env["OPENROUTER_API_KEY"],
     configuration: {
