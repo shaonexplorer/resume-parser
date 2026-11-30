@@ -39,7 +39,7 @@ export function createApp(): express.Express {
   app.use(requestSizeLimitMiddleware());
 
   // Rate limiting
-  // app.use(createRateLimiter());
+  app.use(createRateLimiter());
 
   // CORS (configure for production)
   app.use((_req: Request, res: Response, next: () => void) => {
