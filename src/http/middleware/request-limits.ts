@@ -3,7 +3,7 @@
  */
 
 import type { Request, Response, NextFunction } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { getEnvConfig } from '../../config/env.js';
 import { PayloadTooLargeError, RateLimitExceededError } from '../../shared/errors.js';
 
@@ -43,11 +43,11 @@ export function createRateLimiter() {
     },
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: (req) => req.ip || 'unknown',
-    handler: (_req, res, _next, options) => {
+    keyGenerator: (req: Request) => req.ip || 'unknown',
+    handler: (_req: Request, res: Response, _next: NextFunction, options: { message: unknown }) => {
       res.status(429).json(options.message);
     },
-    skip: (req) => {
+    skip: (req: Request) => {
       // Skip rate limiting for health checks
       return req.path === '/health';
     },
