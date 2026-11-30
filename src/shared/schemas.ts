@@ -9,13 +9,20 @@ import { z } from 'zod';
 // Request Schemas
 // ============================================================================
 
-export const ResumeFormatSchema = z.enum(['text', 'markdown', 'pdf_text']);
+export const ResumeFormatSchema = z.enum(['text', 'markdown', 'pdf_text', 'pdf']);
 export const JobDescriptionFormatSchema = z.enum(['text', 'markdown']);
 
 // Text-based resume formats (text, markdown, pdf_text)
 export const TextResumeInputSchema = z.object({
-  format: ResumeFormatSchema,
+  format: ResumeFormatSchema.exclude(['pdf']), // Exclude 'pdf' for text-based formats
   content: z.string(),
+});
+
+// PDF file upload format
+export const PdfResumeInputSchema = z.object({
+  format: z.literal('pdf'),
+  // content is not used for pdf format - file is handled via multipart/form-data
+  content: z.string().optional(),
 });
 
 // JSON resume format
@@ -28,6 +35,7 @@ export const JsonResumeInputSchema = z.object({
 export const ResumeInputSchema = z.discriminatedUnion('format', [
   TextResumeInputSchema,
   JsonResumeInputSchema,
+  PdfResumeInputSchema,
 ]);
 
 // Job description only accepts text/markdown (no json or pdf_text)
@@ -64,30 +72,33 @@ export const EvidenceSourceSchema = z.enum(['resume', 'job_description']);
 
 export const ScoreComponentSchema = z.object({
   score: z.number().int().min(0),
-  max_score: z.number().int().positive(),
+  maxScore: z.number().int().positive(),
 });
 
 export const SkillsMatchBreakdownSchema = ScoreComponentSchema.extend({
-  matched_count: z.number().int().min(0),
-  required_count: z.number().int().min(0),
-  preferred_count: z.number().int().min(0),
+  matchedCount: z.number().int().min(0),
+  requiredCount: z.number().int().min(0),
+  preferredCount: z.number().int().min(0),
+  unclassifiedCount: z.number().int().min(0),
+  matchedSkills: z.array(z.string()),
+  missingSkills: z.array(z.string()),
 });
 
 export const ExperienceProjectAlignmentBreakdownSchema = ScoreComponentSchema.extend({
-  role_title_alignment: z.number().int().min(0),
-  responsibility_evidence: z.number().int().min(0),
-  project_alignment: z.number().int().min(0),
+  roleTitleAlignment: z.number().int().min(0),
+  responsibilityEvidence: z.number().int().min(0),
+  projectAlignment: z.number().int().min(0),
 });
 
 export const StructureClarityBreakdownSchema = ScoreComponentSchema.extend({
-  sections_found: z.array(z.string()),
+  sectionsFound: z.array(z.string()),
   notes: z.array(z.string()),
 });
 
 export const ScoreBreakdownSchema = z.object({
-  skills_match: SkillsMatchBreakdownSchema,
-  experience_project_alignment: ExperienceProjectAlignmentBreakdownSchema,
-  structure_clarity: StructureClarityBreakdownSchema,
+  skillsMatch: SkillsMatchBreakdownSchema,
+  experienceProjectAlignment: ExperienceProjectAlignmentBreakdownSchema,
+  structureClarity: StructureClarityBreakdownSchema,
 });
 
 export const ActionableSuggestionSchema = z.object({
@@ -101,19 +112,20 @@ export const ActionableSuggestionSchema = z.object({
       reference: z.string().min(1),
     })
     .optional(),
+  ruleId: z.string().min(1),
 });
 
 export const ScoreResumeResultSchema = z.object({
-  score_version: z.string().min(1),
+  scoreVersion: z.string().min(1),
   scoreable: z.boolean(),
   status: ScoreStatusSchema,
-  ats_score: z.number().int().min(0).max(100),
+  atsScore: z.number().int().min(0).max(100),
   breakdown: ScoreBreakdownSchema,
-  matched_skills: z.array(z.string()),
-  missing_skills: z.array(z.string()),
-  actionable_suggestions: z.array(ActionableSuggestionSchema),
+  matchedSkills: z.array(z.string()),
+  missingSkills: z.array(z.string()),
+  actionableSuggestions: z.array(ActionableSuggestionSchema),
   warnings: z.array(z.string()),
-  security_flags: z.array(z.string()),
+  securityFlags: z.array(z.string()),
 });
 
 export type ScoreResumeResult = z.infer<typeof ScoreResumeResultSchema>;
