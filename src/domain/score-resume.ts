@@ -3,7 +3,7 @@
  * Receives parsed inputs and configuration, returns score result.
  * No I/O, no network, no time, no LLM (for scoring).
  *
- * Optional LLM integration for suggestion rephrasing only.
+ * LLM integration for suggestion rephrasing only (MANDATORY).
  * LLM NEVER modifies scores - only rephrases deterministic suggestions.
  */
 
@@ -31,31 +31,37 @@ import { createLLMProvider, rephraseSuggestionsWithLLM, buildLLMContext } from '
 import type { LLMProvider } from './suggestions/llm-provider.js';
 
 /**
- * Optional LLM provider for suggestion rephrasing.
- * Set via setLLMProvider() or pass directly to scoreResume().
+ * LLM provider for suggestion rephrasing (MANDATORY).
+ * Must be initialized via initializeLLMFromConfig() at application startup.
  * LLM NEVER modifies scores - only rephrases suggestion wording.
  */
 let llmProvider: LLMProvider | null = null;
 
 /**
  * Set the LLM provider for suggestion rephrasing.
- * Call this at application startup if LLM is enabled.
- * LLM is DISABLED by default - call this to enable.
+ * Call this at application startup. LLM is MANDATORY.
  */
-export function setLLMProvider(provider: LLMProvider | null): void {
+export function setLLMProvider(provider: LLMProvider): void {
+  if (!provider) {
+    throw new Error('LLM provider is mandatory and cannot be null');
+  }
   llmProvider = provider;
 }
 
 /**
  * Get the current LLM provider.
+ * Throws if not initialized.
  */
-export function getLLMProvider(): LLMProvider | null {
+export function getLLMProvider(): LLMProvider {
+  if (!llmProvider) {
+    throw new Error('LLM provider not initialized. Call initializeLLMFromConfig() at startup.');
+  }
   return llmProvider;
 }
 
 /**
  * Initialize LLM provider from configuration.
- * Call at application startup.
+ * Call at application startup. LLM is MANDATORY - throws if not configured.
  */
 export async function initializeLLMFromConfig(config?: Partial<LLMProviderConfig>): Promise<LLMProvider> {
   const { createLLMProvider } = await import('./suggestions/llm-factory.js');
@@ -65,17 +71,18 @@ export async function initializeLLMFromConfig(config?: Partial<LLMProviderConfig
 
 /**
  * Main scoring function - pure and deterministic for scoring.
- * Optional LLM rephrasing for suggestions (if provider configured).
+ * LLM rephrasing for suggestions (MANDATORY).
  *
  * @param parsedResume - Parsed resume document
  * @param parsedJD - Parsed job description
  * @param llmProviderOverride - Optional LLM provider override for this call
- * @returns Score result with deterministic scoring, optional LLM-rephrased suggestions
+ * @returns Score result with deterministic scoring, LLM-rephrased suggestions
+ * @throws Error if LLM provider is not available or fails
  */
 export async function scoreResume(
   parsedResume: ParsedResume,
   parsedJD: ParsedJobDescription,
-  llmProviderOverride?: LLMProvider | null
+  llmProviderOverride?: LLMProvider
 ): Promise<ScoreResult> {
   // Check for non-scoreable conditions
   const scoreableChecks = checkScoreability(parsedResume, parsedJD);
@@ -161,121 +168,20 @@ export async function scoreResume(
     securityFlags,
   };
 
-  // Optional LLM rephrasing (if provider available)
-  // This does NOT modify scores - only rephrases suggestion wording
-  const provider = llmProviderOverride ?? llmProvider;
-  if (provider && provider.isAvailable()) {
-    try {
-      const context = buildLLMContext(parsedResume, parsedJD, result);
-      const rephrased = await rephraseSuggestionsWithLLM(
-        result.actionableSuggestions,
-        context,
-        provider
-      );
-      result = {
-        ...result,
-        actionableSuggestions: rephrased,
-      };
-    } catch {
-      // Deterministic fallback - keep original suggestions
-      // LLM errors never affect scores or break the pipeline
-    }
-  }
+  // MANDATORY LLM rephrasing - throws if provider not available or fails
+  const provider = llmProviderOverride ?? getLLMProvider();
+  const context = buildLLMContext(parsedResume, parsedJD, result);
+  const rephrased = await rephraseSuggestionsWithLLM(
+    result.actionableSuggestions,
+    context,
+    provider
+  );
+  result = {
+    ...result,
+    actionableSuggestions: rephrased,
+  };
 
   return result;
-}
-
-/**
- * Synchronous version for backward compatibility.
- * Does not perform LLM rephrasing.
- * @deprecated Use async scoreResume() for LLM support
- */
-export function scoreResumeSync(
-  parsedResume: ParsedResume,
-  parsedJD: ParsedJobDescription
-): ScoreResult {
-  // Check for non-scoreable conditions
-  const scoreableChecks = checkScoreability(parsedResume, parsedJD);
-  if (!scoreableChecks.scoreable) {
-    return buildNonScoreableResult(scoreableChecks.status, scoreableChecks.warnings, parsedResume);
-  }
-
-  // Calculate component scores
-  const skillsResult = calculateSkillsScore(parsedResume, parsedJD);
-  const experienceResult = calculateExperienceScore(parsedResume, parsedJD);
-  const structureResult = calculateStructureScore(parsedResume);
-
-  // Check role mismatch
-  const roleMismatch = checkRoleMismatch(parsedResume, parsedJD);
-  const status: ScoreStatus = roleMismatch ? 'role_mismatch' : 'scored';
-
-  // Calculate total score
-  const atsScore = skillsResult.score + experienceResult.score + structureResult.score;
-
-  // Generate suggestions
-  const suggestions = generateSuggestions(
-    parsedResume,
-    parsedJD,
-    skillsResult,
-    experienceResult,
-    structureResult,
-    roleMismatch
-  );
-
-  // Collect warnings
-  const warnings = [
-    ...parsedResume.quality.warnings,
-    ...parsedJD.quality.warnings,
-  ];
-
-  // Security flags
-  const securityFlags = [
-    ...getSafeSecurityFlags(parsedResume.normalized.injectionFlags),
-    ...getSafeSecurityFlags(parsedJD.normalized.injectionFlags),
-  ];
-
-  const skillsBreakdown: SkillsMatchBreakdown = {
-    score: skillsResult.score,
-    maxScore: skillsResult.maxScore,
-    matchedCount: skillsResult.matchedCount,
-    requiredCount: skillsResult.requiredCount,
-    preferredCount: skillsResult.preferredCount,
-    unclassifiedCount: skillsResult.unclassifiedCount,
-    matchedSkills: skillsResult.matchedSkills,
-    missingSkills: skillsResult.missingSkills,
-  };
-
-  const experienceBreakdown: ExperienceProjectAlignmentBreakdown = {
-    score: experienceResult.score,
-    maxScore: experienceResult.maxScore,
-    roleTitleAlignment: experienceResult.roleTitleAlignment,
-    responsibilityEvidence: experienceResult.responsibilityEvidence,
-    projectAlignment: experienceResult.projectAlignment,
-  };
-
-  const structureBreakdown: StructureClarityBreakdown = {
-    score: structureResult.score,
-    maxScore: structureResult.maxScore,
-    sectionsFound: structureResult.sectionsFound,
-    notes: structureResult.notes,
-  };
-
-  return {
-    scoreVersion: scoringConfig.scoreVersion,
-    scoreable: true,
-    status,
-    atsScore: Math.min(atsScore, 100),
-    breakdown: {
-      skillsMatch: skillsBreakdown,
-      experienceProjectAlignment: experienceBreakdown,
-      structureClarity: structureBreakdown,
-    },
-    matchedSkills: skillsResult.matchedSkills,
-    missingSkills: skillsResult.missingSkills,
-    actionableSuggestions: suggestions,
-    warnings,
-    securityFlags,
-  };
 }
 
 /**

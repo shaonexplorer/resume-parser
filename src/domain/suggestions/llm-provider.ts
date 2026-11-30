@@ -69,10 +69,10 @@ export interface LLMProviderConfig {
 }
 
 /**
- * Default configuration - LLM disabled by default.
+ * Default configuration - LLM enabled by default (mandatory).
  */
 export const defaultLLMConfig: LLMProviderConfig = {
-  enabled: false,
+  enabled: true,
   provider: 'mock',
   model: 'gpt-4o-mini',
   maxTokens: 500,

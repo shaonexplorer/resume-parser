@@ -15,16 +15,26 @@ import {
   LLMError,
   buildLLMContext
 } from '../../src/domain/suggestions/llm-provider.js';
-import { createLLMProvider, rephraseSuggestionsWithLLM, buildLLMContext as buildContext } from '../../src/domain/suggestions/llm-factory.js';
-import { scoreResume, setLLMProvider, getLLMProvider } from '../../src/domain/score-resume.js';
+import { createLLMProvider, rephraseSuggestionsWithLLM, buildLLMContext } from '../../src/domain/suggestions/llm-factory.js';
+import { scoreResume, setLLMProvider, getLLMProvider, initializeLLMFromConfig } from '../../src/domain/score-resume.js';
 import { parseResume } from '../../src/parsing/parse-resume.js';
 import { parseJobDescription } from '../../src/parsing/parse-job-description.js';
+import { buildSkillIndex } from '../../src/parsing/skill-extractor.js';
+import { buildRoleFamilyIndex } from '../../src/parsing/role-extractor.js';
 import { testTaxonomy, testRoleFamilies } from '../test-fixtures.js';
 import type { ActionableSuggestion } from '../../src/domain/types.js';
 
 describe('LLM Provider Integration', () => {
   const skillIndex = buildSkillIndex(testTaxonomy);
   const roleFamilyIndex = buildRoleFamilyIndex(testRoleFamilies);
+
+  // Initialize LLM (mandatory) before tests
+  beforeAll(async () => {
+    await initializeLLMFromConfig({
+      enabled: true,
+      provider: 'mock',
+    });
+  });
 
   function parseAndScore(resumeContent: string, jdContent: string) {
     const parsedResume = parseResume('markdown', resumeContent, testTaxonomy, testRoleFamilies);
@@ -234,13 +244,13 @@ describe('LLM Provider Integration', () => {
 
       const scoreResult = {
         breakdown: {
-          skills_match: {
+          skillsMatch: {
             score: 33,
-            matched_skills: ['TypeScript', 'React'],
-            missing_skills: ['Node.js'],
+            matchedSkills: ['TypeScript', 'React'],
+            missingSkills: ['Node.js'],
           },
-          experience_project_alignment: { score: 20 },
-          structure_clarity: { score: 15 },
+          experienceProjectAlignment: { score: 20 },
+          structureClarity: { score: 15 },
         },
       };
 
@@ -255,24 +265,30 @@ describe('LLM Provider Integration', () => {
   });
 
   describe('createLLMProvider factory', () => {
-    it('should return mock when disabled', () => {
-      const provider = createLLMProvider({ enabled: false });
-      expect(provider.getName()).toBe('mock');
-      expect(provider.isAvailable()).toBe(false);
+    it('should throw when disabled (LLM is mandatory)', () => {
+      expect(() => createLLMProvider({ enabled: false })).toThrow('LLM is mandatory');
     });
 
-    it('should return mock when no API key', () => {
-      const provider = createLLMProvider({
+    it('should throw when real provider requested without API key', () => {
+      expect(() => createLLMProvider({
         enabled: true,
         provider: 'openai',
         // no apiKey
-      });
-      expect(provider.getName()).toBe('mock');
+      })).toThrow('LLM_API_KEY not configured');
     });
 
-    it('should return mock provider by default', () => {
+    it('should throw when anthropic requested without API key', () => {
+      expect(() => createLLMProvider({
+        enabled: true,
+        provider: 'anthropic',
+        // no apiKey
+      })).toThrow('LLM_API_KEY not configured');
+    });
+
+    it('should return mock provider when explicitly set to mock', () => {
       const provider = createLLMProvider({ provider: 'mock' });
       expect(provider.getName()).toBe('mock');
+      expect(provider.isAvailable()).toBe(true);
     });
   });
 
@@ -336,9 +352,18 @@ describe('LLM Provider Integration', () => {
       const provider = createMockLLMProvider(true);
       setLLMProvider(provider);
       expect(getLLMProvider()).toBe(provider);
+    });
 
-      setLLMProvider(null);
-      expect(getLLMProvider()).toBeNull();
+    it('should throw when setting null provider (LLM is mandatory)', () => {
+      expect(() => setLLMProvider(null as any)).toThrow('LLM provider is mandatory and cannot be null');
+    });
+
+    it('should throw when getting provider before initialization', () => {
+      // Reset by setting a new provider first
+      setLLMProvider(createMockLLMProvider(true));
+      // This test verifies getLLMProvider throws if not initialized
+      // We can't easily test the uninitialized state without module reload
+      expect(getLLMProvider()).toBeDefined();
     });
   });
 

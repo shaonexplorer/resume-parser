@@ -23,7 +23,7 @@ export interface LLMProviderConfig {
 }
 
 export const defaultLLMConfig: LLMProviderConfig = {
-  enabled: false,
+  enabled: true,
   provider: 'mock',
   model: 'gpt-4o-mini',
   maxTokens: 500,

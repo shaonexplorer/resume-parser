@@ -2,8 +2,9 @@
  * LLM Provider Factory.
  * Creates the appropriate provider based on configuration.
  *
- * LLM is optional and disabled by default. When enabled, it only
- * rephrases deterministic suggestions - never modifies scores.
+ * LLM is MANDATORY and enabled by default. When configured with a real provider,
+ * it rephrases deterministic suggestions - never modifies scores.
+ * Falls back to mock provider only when explicitly set to 'mock'.
  */
 
 import type { LLMProvider, LLMProviderConfig, LLMContext } from './llm-provider.js';
@@ -16,16 +17,16 @@ import { getLogger } from '../../infrastructure/logger.js';
 
 /**
  * Create LLM provider based on configuration.
- * Returns mock provider if LLM is disabled or unavailable.
+ * Throws if real provider is requested but not properly configured.
+ * Only falls back to mock when explicitly set to 'mock' provider.
  */
 export function createLLMProvider(config: Partial<LLMProviderConfig> = {}): LLMProvider {
   const mergedConfig = { ...defaultLLMConfig, ...config };
   const logger = getLogger();
 
-  // If LLM is not enabled, return mock provider (deterministic templates)
+  // LLM is mandatory - if disabled, throw error
   if (!mergedConfig.enabled) {
-    logger.debug({ event: 'llm_provider_disabled' }, 'LLM disabled, using mock provider');
-    return createMockLLMProvider(false);
+    throw new Error('LLM is mandatory but disabled in configuration. Set enabled: true or provide valid provider config.');
   }
 
   // Try to create requested provider
@@ -34,16 +35,14 @@ export function createLLMProvider(config: Partial<LLMProviderConfig> = {}): LLMP
   switch (mergedConfig.provider) {
     case 'openai':
       if (!mergedConfig.apiKey) {
-        logger.warn({ event: 'llm_openai_no_key' }, 'OpenAI API key not configured, falling back to mock');
-        return createMockLLMProvider(false);
+        throw new Error('OpenAI provider requested but LLM_API_KEY not configured. Set LLM_API_KEY or use provider: "mock"');
       }
       provider = createOpenAILLMProvider(mergedConfig);
       break;
 
     case 'anthropic':
       if (!mergedConfig.apiKey) {
-        logger.warn({ event: 'llm_anthropic_no_key' }, 'Anthropic API key not configured, falling back to mock');
-        return createMockLLMProvider(false);
+        throw new Error('Anthropic provider requested but LLM_API_KEY not configured. Set LLM_API_KEY or use provider: "mock"');
       }
       provider = createAnthropicLLMProvider(mergedConfig);
       break;
@@ -56,8 +55,7 @@ export function createLLMProvider(config: Partial<LLMProviderConfig> = {}): LLMP
 
   // Verify provider availability
   if (!provider.isAvailable()) {
-    logger.warn({ event: 'llm_provider_unavailable', provider: provider.getName() }, 'LLM provider unavailable, falling back to mock');
-    return createMockLLMProvider(false);
+    throw new Error(`LLM provider "${provider.getName()}" is not available. Check configuration and API keys.`);
   }
 
   logger.info({ event: 'llm_provider_created', provider: provider.getName() }, 'LLM provider initialized');
@@ -120,14 +118,14 @@ export function buildLLMContext(
   parsedJD: { title: string | null; skills: { canonicalName: string }[] },
   scoreResult: {
     breakdown: {
-      skills_match: { score: number; matched_skills: string[]; missing_skills: string[] };
-      experience_project_alignment: { score: number };
-      structure_clarity: { score: number };
+      skillsMatch: { score: number; matchedSkills: string[]; missingSkills: string[] };
+      experienceProjectAlignment: { score: number };
+      structureClarity: { score: number };
     };
   }
 ): LLMContext {
-  const matchedSkills = scoreResult.breakdown.skills_match.matched_skills;
-  const missingSkills = scoreResult.breakdown.skills_match.missing_skills;
+  const matchedSkills = scoreResult.breakdown.skillsMatch.matchedSkills;
+  const missingSkills = scoreResult.breakdown.skillsMatch.missingSkills;
 
   return {
     resumeSummary: parsedResume.summary || 'Not provided',
@@ -135,9 +133,9 @@ export function buildLLMContext(
     matchedSkills,
     missingSkills,
     scoreBreakdown: {
-      skills: scoreResult.breakdown.skills_match.score,
-      experience: scoreResult.breakdown.experience_project_alignment.score,
-      structure: scoreResult.breakdown.structure_clarity.score,
+      skills: scoreResult.breakdown.skillsMatch.score,
+      experience: scoreResult.breakdown.experienceProjectAlignment.score,
+      structure: scoreResult.breakdown.structureClarity.score,
     },
   };
 }

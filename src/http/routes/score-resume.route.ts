@@ -42,7 +42,7 @@ const router = Router();
 let skillTaxonomy: Awaited<ReturnType<typeof loadSkillTaxonomy>>;
 let roleFamilies: Awaited<ReturnType<typeof loadRoleFamilies>>;
 
-// Initialize LLM provider (optional)
+// LLM initialization flag
 let llmInitialized = false;
 
 async function loadReferenceData(): Promise<void> {
@@ -64,29 +64,29 @@ async function loadReferenceData(): Promise<void> {
 async function initializeLLM(): Promise<void> {
   if (llmInitialized) return;
 
-  try {
-    // Load LLM config from environment (disabled by default)
-    const llmConfig = {
-      enabled: process.env['LLM_ENABLED'] === 'true',
-      provider: (process.env['LLM_PROVIDER'] as 'openai' | 'anthropic' | 'mock') || 'mock',
-      apiKey: process.env['LLM_API_KEY'],
-      model: process.env['LLM_MODEL'],
-      maxTokens: process.env['LLM_MAX_TOKENS'] ? parseInt(process.env['LLM_MAX_TOKENS'], 10) : undefined,
-      temperature: process.env['LLM_TEMPERATURE'] ? parseFloat(process.env['LLM_TEMPERATURE']) : undefined,
-      timeoutMs: process.env['LLM_TIMEOUT_MS'] ? parseInt(process.env['LLM_TIMEOUT_MS'], 10) : undefined,
-    };
+  // Load LLM config from environment (MANDATORY)
+  const llmConfig = {
+    enabled: true, // LLM is mandatory
+    provider: (process.env['LLM_PROVIDER'] as 'openai' | 'anthropic' | 'mock') || 'mock',
+    apiKey: process.env['LLM_API_KEY'],
+    model: process.env['LLM_MODEL'],
+    maxTokens: process.env['LLM_MAX_TOKENS'] ? parseInt(process.env['LLM_MAX_TOKENS'], 10) : undefined,
+    temperature: process.env['LLM_TEMPERATURE'] ? parseFloat(process.env['LLM_TEMPERATURE']) : undefined,
+    timeoutMs: process.env['LLM_TIMEOUT_MS'] ? parseInt(process.env['LLM_TIMEOUT_MS'], 10) : undefined,
+  };
 
-    // Dynamic import to avoid circular dependency
-    const { initializeLLMFromConfig } = await import('../../domain/score-resume.js');
-    initializeLLMFromConfig(llmConfig);
-    llmInitialized = true;
-  } catch {
-    // LLM initialization failed - continue without LLM
-    // Deterministic scoring still works
+  // Validate real provider configuration
+  if (llmConfig.provider !== 'mock' && !llmConfig.apiKey) {
+    throw new Error(`LLM_PROVIDER is set to "${llmConfig.provider}" but LLM_API_KEY is not configured. Set LLM_API_KEY or use LLM_PROVIDER=mock`);
   }
+
+  // Dynamic import to avoid circular dependency
+  const { initializeLLMFromConfig } = await import('../../domain/score-resume.js');
+  await initializeLLMFromConfig(llmConfig);
+  llmInitialized = true;
 }
 
-// Initialize on module load
+// Initialize on module load - fail fast if LLM initialization fails
 Promise.all([loadReferenceData(), initializeLLM()]).catch((err) => {
   console.error('Failed to initialize:', err);
   process.exit(1);

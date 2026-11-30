@@ -141,4 +141,6 @@ export function createMockLLMProvider(enabled = true): MockLLMProvider {
   });
 }
 
+export { REPHRASING_TEMPLATES };
+
 import { defaultLLMConfig } from './llm-provider.js';

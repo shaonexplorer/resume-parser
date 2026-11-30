@@ -1,6 +1,7 @@
 /**
  * CLI entry point for the Resume-to-JD Scoring Service.
  * Reads resume and JD files, invokes the scoring service, outputs JSON.
+ * LLM is MANDATORY for suggestion rephrasing.
  */
 
 import { Command } from 'commander';
@@ -8,15 +9,14 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { parseResume } from './parsing/parse-resume.js';
 import { parseJobDescription } from './parsing/parse-job-description.js';
-import { scoreResume } from './domain/score-resume.js';
+import { scoreResume, initializeLLMFromConfig } from './domain/score-resume.js';
 import { loadSkillTaxonomy, loadRoleFamilies } from '../config/scoring.config.js';
-import * as fsSync from 'fs';
 
 const program = new Command();
 
 program
   .name('score-resume')
-  .description('Score a resume against a job description')
+  .description('Score a resume against a job description (LLM mandatory)')
   .version('1.0.0')
   .requiredOption('-r, --resume <path>', 'Path to resume file')
   .requiredOption('-j, --jd <path>', 'Path to job description file')
@@ -37,6 +37,24 @@ async function main(): Promise<void> {
 
     const skillTaxonomy = JSON.parse(skillsData);
     const roleFamilies = JSON.parse(rolesData);
+
+    // Initialize LLM (MANDATORY)
+    const llmConfig = {
+      enabled: true,
+      provider: (process.env['LLM_PROVIDER'] as 'openai' | 'anthropic' | 'mock') || 'mock',
+      apiKey: process.env['LLM_API_KEY'],
+      model: process.env['LLM_MODEL'],
+      maxTokens: process.env['LLM_MAX_TOKENS'] ? parseInt(process.env['LLM_MAX_TOKENS'], 10) : undefined,
+      temperature: process.env['LLM_TEMPERATURE'] ? parseFloat(process.env['LLM_TEMPERATURE']) : undefined,
+      timeoutMs: process.env['LLM_TIMEOUT_MS'] ? parseInt(process.env['LLM_TIMEOUT_MS'], 10) : undefined,
+    };
+
+    // Validate real provider configuration
+    if (llmConfig.provider !== 'mock' && !llmConfig.apiKey) {
+      throw new Error(`LLM_PROVIDER is set to "${llmConfig.provider}" but LLM_API_KEY is not configured. Set LLM_API_KEY or use LLM_PROVIDER=mock`);
+    }
+
+    await initializeLLMFromConfig(llmConfig);
 
     // Read resume file
     const resumeContent = await fs.readFile(options.resume, 'utf-8');
@@ -65,8 +83,8 @@ async function main(): Promise<void> {
       roleFamilies
     );
 
-    // Score
-    const result = scoreResume(parsedResume, parsedJD);
+    // Score (async for mandatory LLM rephrasing)
+    const result = await scoreResume(parsedResume, parsedJD);
 
     // Output
     const output = options.pretty ? JSON.stringify(result, null, 2) : JSON.stringify(result);
