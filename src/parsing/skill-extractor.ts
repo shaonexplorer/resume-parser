@@ -51,7 +51,8 @@ function matchTokensAtPosition(
   }
 
   for (let i = 0; i < aliasTokens.length; i++) {
-    if (textTokens[startIndex + i].toLowerCase() !== aliasTokens[i]) {
+    const textToken = textTokens[startIndex + i];
+    if (textToken === undefined || textToken.toLowerCase() !== aliasTokens[i]) {
       return false;
     }
   }
@@ -164,7 +165,10 @@ function findLineForTokenPosition(
   let charPos = 0;
 
   for (let i = 0; i < tokenIndex; i++) {
-    charPos += tokens[i].length + 1; // +1 for whitespace
+    const token = tokens[i];
+    if (token !== undefined) {
+      charPos += token.length + 1; // +1 for whitespace
+    }
   }
 
   // Find which line this character position falls in

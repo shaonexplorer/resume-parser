@@ -105,7 +105,7 @@ export function detectSections(lines: string[]): Section[] {
 
     // Check for heading
     const headingMatch = trimmed.match(headingRegex);
-    if (headingMatch) {
+    if (headingMatch && headingMatch[1] !== undefined && headingMatch[2] !== undefined) {
       // Close previous section
       if (currentSection !== null) {
         currentSection.endLine = i - 1;

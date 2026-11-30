@@ -27,6 +27,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@langchain/core": "^1.5.1",
+    "@langchain/openai": "^1.8.5",
     "@types/multer": "^2.3.0",
     "commander": "^12.1.0",
     "dotenv": "^16.6.1",

@@ -1,93 +1,73 @@
 /**
- * CLI entry point for the Resume-to-JD Scoring Service.
- * Reads resume and JD files, invokes the scoring service, outputs JSON.
- * LLM is MANDATORY for suggestion rephrasing.
+ * CLI entry point using the new LangChain + OpenRouter pipeline.
+ * LLM is MANDATORY for extraction and suggestions.
  */
 
 import { Command } from 'commander';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { parseResume } from './parsing/parse-resume.js';
-import { parseJobDescription } from './parsing/parse-job-description.js';
-import { scoreResume, initializeLLMFromConfig } from './domain/score-resume.js';
-import { loadSkillTaxonomy, loadRoleFamilies } from '../config/scoring.config.js';
+import { scoreResume } from './pipeline.js';
+import { extractPDFText, validatePDFFile } from './infrastructure/pdf-text-extractor.js';
 
 const program = new Command();
 
 program
   .name('score-resume')
-  .description('Score a resume against a job description (LLM mandatory)')
+  .description('Score a resume against a job description (LLM mandatory via OpenRouter)')
   .version('1.0.0')
   .requiredOption('-r, --resume <path>', 'Path to resume file')
   .requiredOption('-j, --jd <path>', 'Path to job description file')
   .option('-f, --format <format>', 'Output format (json)', 'json')
-  .option('--resume-format <format>', 'Resume format (text, markdown, json, pdf_text)', 'markdown')
+  .option('--resume-format <format>', 'Resume format (text, markdown, json, pdf_text, pdf)', 'markdown')
   .option('--jd-format <format>', 'Job description format (text, markdown)', 'markdown')
   .option('--pretty', 'Pretty print JSON output', false);
 
 program.parse(process.argv);
 
-const options = program.opts();
+const options = program.opts<{ resume: string; jd: string; format: string; resumeFormat: string; jdFormat: string; pretty: boolean }>();
 
 async function main(): Promise<void> {
   try {
-    // Load reference data
-    const skillsData = await fs.readFile(path.resolve('data/skills.json'), 'utf-8');
-    const rolesData = await fs.readFile(path.resolve('data/role-families.json'), 'utf-8');
-
-    const skillTaxonomy = JSON.parse(skillsData);
-    const roleFamilies = JSON.parse(rolesData);
-
-    // Initialize LLM (MANDATORY)
-    const llmConfig = {
-      enabled: true,
-      provider: (process.env['LLM_PROVIDER'] as 'openai' | 'anthropic' | 'mock') || 'mock',
-      apiKey: process.env['LLM_API_KEY'],
-      model: process.env['LLM_MODEL'],
-      maxTokens: process.env['LLM_MAX_TOKENS'] ? parseInt(process.env['LLM_MAX_TOKENS'], 10) : undefined,
-      temperature: process.env['LLM_TEMPERATURE'] ? parseFloat(process.env['LLM_TEMPERATURE']) : undefined,
-      timeoutMs: process.env['LLM_TIMEOUT_MS'] ? parseInt(process.env['LLM_TIMEOUT_MS'], 10) : undefined,
-    };
-
-    // Validate real provider configuration
-    if (llmConfig.provider !== 'mock' && !llmConfig.apiKey) {
-      throw new Error(`LLM_PROVIDER is set to "${llmConfig.provider}" but LLM_API_KEY is not configured. Set LLM_API_KEY or use LLM_PROVIDER=mock`);
-    }
-
-    await initializeLLMFromConfig(llmConfig);
-
     // Read resume file
-    const resumeContent = await fs.readFile(options.resume, 'utf-8');
-    let resumeData: string | Record<string, unknown> = resumeContent;
+    const resumeBuffer = await fs.readFile(options['resume']);
+    let resumeText: string;
+    let resumeFormat = options['resumeFormat'] as 'text' | 'markdown' | 'json' | 'pdf_text' | 'pdf';
 
-    if (options.resumeFormat === 'json') {
-      resumeData = JSON.parse(resumeContent);
+    // Handle PDF file
+    if (resumeFormat === 'pdf' || options['resume'].endsWith('.pdf')) {
+      const pdfValidation = validatePDFFile(resumeBuffer, 10 * 1024 * 1024);
+      if (!pdfValidation.valid) {
+        throw new Error(`Invalid PDF file: ${pdfValidation.error}`);
+      }
+      const pdfResult = await extractPDFText(resumeBuffer);
+      if (!pdfResult.success) {
+        throw new Error(`PDF extraction failed: ${pdfResult.error}`);
+      }
+      if (!pdfResult.text || pdfResult.text.trim().length === 0) {
+        throw new Error('PDF contains no extractable text');
+      }
+      resumeText = pdfResult.text;
+      resumeFormat = 'pdf_text';
+    } else {
+      resumeText = resumeBuffer.toString('utf-8');
+      if (resumeFormat === 'json') {
+        // Validate JSON
+        JSON.parse(resumeText);
+      }
     }
 
     // Read JD file
-    const jdContent = await fs.readFile(options.jd, 'utf-8');
+    const jdText = (await fs.readFile(options['jd'], 'utf-8')).toString();
 
-    // Parse resume
-    const parsedResume = parseResume(
-      options.resumeFormat,
-      resumeData,
-      skillTaxonomy,
-      roleFamilies
-    );
-
-    // Parse job description
-    const parsedJD = parseJobDescription(
-      options.jdFormat,
-      jdContent,
-      skillTaxonomy,
-      roleFamilies
-    );
-
-    // Score (async for mandatory LLM rephrasing)
-    const result = await scoreResume(parsedResume, parsedJD);
+    // Score using pipeline
+    const result = await scoreResume({
+      resumeRaw: resumeText,
+      jdRaw: jdText,
+      resumeFormat,
+    });
 
     // Output
-    const output = options.pretty ? JSON.stringify(result, null, 2) : JSON.stringify(result);
+    const output = options['pretty'] ? JSON.stringify(result, null, 2) : JSON.stringify(result);
     console.log(output);
 
   } catch (error) {

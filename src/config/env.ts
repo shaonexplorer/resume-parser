@@ -12,6 +12,10 @@ const envSchema = z.object({
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace"])
     .default("info"),
+
+  // OpenRouter LLM Configuration (required for pipeline)
+  OPENROUTER_API_KEY: z.string().min(1, "OPENROUTER_API_KEY is required"),
+  OPENROUTER_MODEL: z.string().default("openai/gpt-4o-mini"),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
