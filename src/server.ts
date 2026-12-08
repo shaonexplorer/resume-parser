@@ -12,7 +12,7 @@ async function main(): Promise<void> {
 
   const app = createApp();
 
-  const server = app.listen(env.PORT, () => {
+  const server = app.listen(env.PORT, "0.0.0.0", () => {
     logger.info(
       {
         event: "server_start",
